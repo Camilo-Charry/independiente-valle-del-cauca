@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Administrador | Independiente Valle del Cauca</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="container nav-content">
+            <a href="index.html" class="nav-brand">
+                <img src="assets/escudo.png" alt="Escudo IVC">
+                <div class="nav-brand-text">
+                    <span class="nav-brand-title">ADMIN IVC</span>
+                    <span class="nav-brand-sub">Gestión del Club</span>
+                </div>
+            </a>
+            <a href="index.html" class="btn btn-outline" style="padding: 0.5rem 1rem;">← Volver al Sitio Público</a>
+        </div>
+    </nav>
+
+    <div class="container admin-container">
+
+        <div id="configAlert" class="alert-banner" style="display: none;">
+            <strong>⚠️ Falta conectar Supabase:</strong> Abre el archivo <code>js/supabase.js</code> y pega tu <code>SUPABASE_URL</code> y <code>SUPABASE_ANON_KEY</code> para activar el login y guardado en la nube.
+        </div>
+
+        <!-- SECCIÓN LOGIN -->
+        <div id="loginSection" class="login-box">
+            <h2 style="margin-bottom: 0.4rem;">Acceso Administrador</h2>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.5rem;">Inicia sesión con el usuario creado en Supabase Authentication.</p>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>Correo electrónico</label>
+                    <input type="email" id="loginEmail" class="form-control" placeholder="admin@independientevc.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Contraseña</label>
+                    <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Ingresar al Panel</button>
+            </form>
+        </div>
+
+        <!-- DASHBOARD ADMIN -->
+        <div id="dashboardSection" style="display: none;">
+            <div class="section-header" style="margin-bottom: 1.5rem;">
+                <div>
+                    <span class="section-tag">Conectado como <span id="adminUserEmail"></span></span>
+                    <h1 style="font-size: 2.1rem;">Panel de Control del Club</h1>
+                </div>
+                <button id="logoutBtn" class="btn btn-outline">Cerrar Sesión</button>
+            </div>
+
+            <div class="admin-tabs">
+                <button class="tab-btn active" data-target="panelNoticias">1. Noticias</button>
+                <button class="tab-btn" data-target="panelPartidos">2. Partidos y Alineaciones</button>
+                <button class="tab-btn" data-target="panelTabla">3. Tabla de Posiciones</button>
+                <button class="tab-btn" data-target="panelPrendas">4. Prendas Deportivas</button>
+            </div>
+
+            <!-- TAB 1: NOTICIAS -->
+            <div id="panelNoticias" class="admin-panel active">
+                <div class="admin-grid-2">
+                    <div class="card">
+                        <h3 style="margin-bottom: 1.25rem;">Publicar Nueva Noticia</h3>
+                        <form id="formNoticia">
+                            <div class="form-group">
+                                <label>Titular</label>
+                                <input type="text" id="noticiaTitulo" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Fecha</label>
+                                <input type="date" id="noticiaFecha" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Subir Foto del Partido (Opcional)</label>
+                                <input type="file" id="noticiaFile" class="form-control" accept="image/*">
+                            </div>
+                            <div class="form-group">
+                                <label>O pegar URL de Imagen</label>
+                                <input type="url" id="noticiaImgUrl" class="form-control" placeholder="https://...">
+                            </div>
+                            <div class="form-group">
+                                <label>Resumen corto</label>
+                                <textarea id="noticiaResumen" class="form-control" rows="2" required></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label>Crónica completa</label>
+                                <textarea id="noticiaContenido" class="form-control" rows="5" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="width: 100%;">Publicar Noticia</button>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <h3 style="margin-bottom: 1.25rem;">Noticias Publicadas</h3>
+                        <div id="adminListaNoticias"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: PARTIDOS Y ALINEACIONES -->
+            <div id="panelPartidos" class="admin-panel">
+                <div class="admin-grid-2">
+                    <div class="card">
+                        <h3 style="margin-bottom: 1.25rem;">Registrar Partido / Alineación</h3>
+                        <form id="formPartido">
+                            <div class="form-group">
+                                <label>Equipo Rival</label>
+                                <input type="text" id="partidoRival" class="form-control" placeholder="Ej: Envigado F.C." required>
+                            </div>
+                            <div class="form-group">
+                                <label>Condición</label>
+                                <select id="partidoCondicion" class="form-control">
+                                    <option value="Local">Local (Palmira)</option>
+                                    <option value="Visitante">Visitante</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Fecha y Hora</label>
+                                <input type="datetime-local" id="partidoFechaHora" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Estadio</label>
+                                <input type="text" id="partidoEstadio" class="form-control" value="Estadio Francisco Rivera Escobar, Palmira" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Competición</label>
+                                <input type="text" id="partidoCompeticion" class="form-control" value="Torneo BetPlay Dimayor" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Estado</label>
+                                <select id="partidoEstado" class="form-control">
+                                    <option value="programado">Programado (Previo)</option>
+                                    <option value="en_vivo">En Vivo</option>
+                                    <option value="finalizado">Finalizado</option>
+                                </select>
+                            </div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+                                <div class="form-group">
+                                    <label>Goles IVC</label>
+                                    <input type="number" id="partidoGolesIvc" class="form-control" value="0" min="0">
+                                </div>
+                                <div class="form-group">
+                                    <label>Goles Rival</label>
+                                    <input type="number" id="partidoGolesRival" class="form-control" value="0" min="0">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Esquema Táctico</label>
+                                <input type="text" id="partidoFormacion" class="form-control" value="4-3-3">
+                            </div>
+                            <div class="form-group">
+                                <label>11 Titulares (1 por línea: Dorsal, Nombre, Posición POR/DEF/MED/DEL)</label>
+                                <textarea id="partidoTitulares" class="form-control" rows="11" required>1, S. Montoya, POR
+2, C. Valencia, DEF
+4, H. Moreyra, DEF
+5, J. Rentería, DEF
+3, D. Mina, DEF
+6, K. Arboleda, MED
+8, W. López, MED
+10, M. Caicedo, MED
+7, A. Sinisterra, DEL
+9, L. Farías (C), DEL
+11, J. Lucumí, DEL</textarea>
+                            </div>
+                            <div class="form-group">
+                                <label>Suplentes (separados por coma)</label>
+                                <input type="text" id="partidoSuplentes" class="form-control" value="12. L. Quiñones, 14. B. Córdoba, 16. E. Angulo">
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="width: 100%;">Guardar Partido</button>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <h3 style="margin-bottom: 1.25rem;">Partidos Registrados</h3>
+                        <div id="adminListaPartidos"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: TABLA DE POSICIONES -->
+            <div id="panelTabla" class="admin-panel">
+                <div class="admin-grid-2">
+                    <div class="card">
+                        <h3 style="margin-bottom: 1.25rem;">Agregar Equipo a la Tabla</h3>
+                        <form id="formTabla">
+                            <div class="form-group">
+                                <label>Posición (#)</label>
+                                <input type="number" id="tablaPos" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Nombre del Club</label>
+                                <input type="text" id="tablaEquipo" class="form-control" required>
+                            </div>
+                            <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:0.5rem;">
+                                <div class="form-group"><label>PJ</label><input type="number" id="tablaPj" class="form-control" value="0"></div>
+                                <div class="form-group"><label>PG</label><input type="number" id="tablaPg" class="form-control" value="0"></div>
+                                <div class="form-group"><label>PE</label><input type="number" id="tablaPe" class="form-control" value="0"></div>
+                                <div class="form-group"><label>PP</label><input type="number" id="tablaPp" class="form-control" value="0"></div>
+                            </div>
+                            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:0.5rem;">
+                                <div class="form-group"><label>GF</label><input type="number" id="tablaGf" class="form-control" value="0"></div>
+                                <div class="form-group"><label>GC</label><input type="number" id="tablaGc" class="form-control" value="0"></div>
+                                <div class="form-group"><label>PTS</label><input type="number" id="tablaPts" class="form-control" value="0"></div>
+                            </div>
+                            <div class="form-group">
+                                <label><input type="checkbox" id="tablaEsIvc"> Resaltar como Independiente Valle del Cauca</label>
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="width: 100%;">Guardar Fila</button>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <h3 style="margin-bottom: 1.25rem;">Posiciones Actuales</h3>
+                        <div id="adminListaTabla"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: PRENDAS DEPORTIVAS -->
+            <div id="panelPrendas" class="admin-panel">
+                <div class="admin-grid-2">
+                    <div class="card">
+                        <h3 style="margin-bottom: 1.25rem;">Agregar Prenda Deportiva</h3>
+                        <form id="formPrenda">
+                            <div class="form-group">
+                                <label>Nombre de la Prenda</label>
+                                <input type="text" id="prendaNombre" class="form-control" placeholder="Ej: Camiseta Oficial Local" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Categoría</label>
+                                <input type="text" id="prendaCategoria" class="form-control" value="Juego">
+                            </div>
+                            <div class="form-group">
+                                <label>Precio (COP)</label>
+                                <input type="number" id="prendaPrecio" class="form-control" placeholder="165000" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Tallas Disponibles</label>
+                                <input type="text" id="prendaTallas" class="form-control" value="S, M, L, XL">
+                            </div>
+                            <div class="form-group">
+                                <label>Subir Foto de la Prenda</label>
+                                <input type="file" id="prendaFile" class="form-control" accept="image/*">
+                            </div>
+                            <div class="form-group">
+                                <label>O pegar URL de Imagen</label>
+                                <input type="url" id="prendaImgUrl" class="form-control" placeholder="https://...">
+                            </div>
+                            <div class="form-group">
+                                <label>Descripción</label>
+                                <textarea id="prendaDesc" class="form-control" rows="3"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="width: 100%;">Publicar Prenda</button>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <h3 style="margin-bottom: 1.25rem;">Catálogo Activo</h3>
+                        <div id="adminListaPrendas"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="js/supabase.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>
