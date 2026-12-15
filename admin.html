@@ -113,8 +113,9 @@
             <div id="panelPartidos" class="admin-panel">
                 <div class="admin-grid-2">
                     <div class="card">
-                        <h3 style="margin-bottom: 1.25rem;">Registrar Partido / Alineación</h3>
+                        <h3 id="tituloFormPartido" style="margin-bottom: 1.25rem;">Registrar Partido / Alineación</h3>
                         <form id="formPartido">
+                            <input type="hidden" id="partidoEditId" value="">
                             <div class="form-group">
                                 <label>Equipo Rival</label>
                                 <input type="text" id="partidoRival" class="form-control" placeholder="Ej: Envigado F.C." required>
@@ -178,7 +179,10 @@
                                 <label>Suplentes (separados por coma)</label>
                                 <input type="text" id="partidoSuplentes" class="form-control" value="12. L. Quiñones, 14. B. Córdoba, 16. E. Angulo">
                             </div>
-                            <button type="submit" class="btn btn-primary" style="width: 100%;">Guardar Partido</button>
+                            <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                                <button type="submit" id="btnGuardarPartido" class="btn btn-primary" style="flex:1;">Guardar Partido</button>
+                                <button type="button" id="btnCancelarPartido" class="btn btn-outline" style="display:none;" onclick="cancelarEdicionPartido()">Cancelar</button>
+                            </div>
                         </form>
                     </div>
                     <div class="card">
@@ -192,8 +196,9 @@
             <div id="panelTabla" class="admin-panel">
                 <div class="admin-grid-2">
                     <div class="card">
-                        <h3 style="margin-bottom: 1.25rem;">Agregar Equipo a la Tabla</h3>
+                        <h3 id="tituloFormTabla" style="margin-bottom: 1.25rem;">Agregar Equipo a la Tabla</h3>
                         <form id="formTabla">
+                            <input type="hidden" id="tablaEditId" value="">
                             <div class="form-group">
                                 <label>Posición (#)</label>
                                 <input type="number" id="tablaPos" class="form-control" required>
@@ -216,7 +221,10 @@
                             <div class="form-group">
                                 <label><input type="checkbox" id="tablaEsIvc"> Resaltar como Independiente Valle del Cauca</label>
                             </div>
-                            <button type="submit" class="btn btn-primary" style="width: 100%;">Guardar Fila</button>
+                            <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                                <button type="submit" id="btnGuardarTabla" class="btn btn-primary" style="flex:1;">Guardar Fila</button>
+                                <button type="button" id="btnCancelarTabla" class="btn btn-outline" style="display:none;" onclick="cancelarEdicionTabla()">Cancelar</button>
+                            </div>
                         </form>
                     </div>
                     <div class="card">
@@ -230,8 +238,9 @@
             <div id="panelPrendas" class="admin-panel">
                 <div class="admin-grid-2">
                     <div class="card">
-                        <h3 style="margin-bottom: 1.25rem;">Agregar Prenda Deportiva</h3>
+                        <h3 id="tituloFormPrenda" style="margin-bottom: 1.25rem;">Agregar Prenda Deportiva</h3>
                         <form id="formPrenda">
+                            <input type="hidden" id="prendaEditId" value="">
                             <div class="form-group">
                                 <label>Nombre de la Prenda</label>
                                 <input type="text" id="prendaNombre" class="form-control" placeholder="Ej: Camiseta Oficial Local" required>
@@ -260,7 +269,10 @@
                                 <label>Descripción</label>
                                 <textarea id="prendaDesc" class="form-control" rows="3"></textarea>
                             </div>
-                            <button type="submit" class="btn btn-primary" style="width: 100%;">Publicar Prenda</button>
+                            <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                                <button type="submit" id="btnGuardarPrenda" class="btn btn-primary" style="flex:1;">Publicar Prenda</button>
+                                <button type="button" id="btnCancelarPrenda" class="btn btn-outline" style="display:none;" onclick="cancelarEdicionPrenda()">Cancelar</button>
+                            </div>
                         </form>
                     </div>
                     <div class="card">
