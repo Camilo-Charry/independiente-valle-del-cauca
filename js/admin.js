@@ -1,3 +1,5 @@
+let cacheNoticiasAdmin = [];
+
 document.addEventListener("DOMContentLoaded", async () => {
     const configAlert = document.getElementById("configAlert");
     if (!isSupabaseConfigured && configAlert) {
@@ -45,34 +47,60 @@ document.addEventListener("DOMContentLoaded", async () => {
         location.reload();
     });
 
-    // Form Noticias
+    // Form Noticias (Crear y Editar)
     document.getElementById("formNoticia")?.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!supabaseClient) return;
 
-        let imagenUrl = document.getElementById("noticiaImgUrl").value;
+        const editId = document.getElementById("noticiaEditId").value.trim();
+        const noticiaAnterior = editId
+            ? cacheNoticiasAdmin.find(item => String(item.id) === editId)
+            : null;
+
+        let imagenUrl = document.getElementById("noticiaImgUrl").value.trim();
         const fileInput = document.getElementById("noticiaFile");
 
         if (fileInput.files.length > 0) {
             const uploaded = await subirImagenStorage(fileInput.files[0], "noticias");
-            if (uploaded) imagenUrl = uploaded;
+            if (!uploaded) return;
+            imagenUrl = uploaded;
+        } else if (!imagenUrl && noticiaAnterior) {
+            imagenUrl = noticiaAnterior.imagen_url || "";
         }
 
         const payload = {
-            titulo: document.getElementById("noticiaTitulo").value,
+            titulo: document.getElementById("noticiaTitulo").value.trim(),
             fecha: document.getElementById("noticiaFecha").value,
-            resumen: document.getElementById("noticiaResumen").value,
-            contenido: document.getElementById("noticiaContenido").value,
+            resumen: document.getElementById("noticiaResumen").value.trim(),
+            contenido: document.getElementById("noticiaContenido").value.trim(),
             imagen_url: imagenUrl
         };
 
-        const { error } = await supabaseClient.from("noticias").insert([payload]);
-        if (error) alert("Error: " + error.message);
-        else {
+        if (editId) {
+            const { error } = await supabaseClient
+                .from("noticias")
+                .update(payload)
+                .eq("id", editId);
+
+            if (error) {
+                alert("Error actualizando noticia: " + error.message);
+                return;
+            }
+            alert("¡Noticia actualizada con éxito!");
+        } else {
+            const { error } = await supabaseClient
+                .from("noticias")
+                .insert([payload]);
+
+            if (error) {
+                alert("Error publicando noticia: " + error.message);
+                return;
+            }
             alert("¡Noticia publicada con éxito!");
-            e.target.reset();
-            cargarListasAdmin();
         }
+
+        cancelarEdicionNoticia();
+        cargarListasAdmin();
     });
 
     // Form Partidos y Alineación
@@ -181,6 +209,43 @@ function mostrarDashboard(email) {
     cargarListasAdmin();
 }
 
+function editarNoticia(id) {
+    const noticia = cacheNoticiasAdmin.find(item => String(item.id) === String(id));
+    if (!noticia) return;
+
+    document.getElementById("noticiaEditId").value = noticia.id;
+    document.getElementById("noticiaTitulo").value = noticia.titulo || "";
+    document.getElementById("noticiaFecha").value = noticia.fecha ? String(noticia.fecha).slice(0, 10) : "";
+    document.getElementById("noticiaImgUrl").value = noticia.imagen_url || "";
+    document.getElementById("noticiaFile").value = "";
+    document.getElementById("noticiaResumen").value = noticia.resumen || "";
+    document.getElementById("noticiaContenido").value = noticia.contenido || "";
+
+    const tituloForm = document.getElementById("tituloFormNoticia");
+    const btnGuardar = document.getElementById("btnGuardarNoticia");
+    const btnCancelar = document.getElementById("btnCancelarNoticia");
+
+    if (tituloForm) tituloForm.textContent = "Editar Noticia";
+    if (btnGuardar) btnGuardar.textContent = "Guardar Cambios";
+    if (btnCancelar) btnCancelar.style.display = "inline-block";
+
+    document.getElementById("formNoticia")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function cancelarEdicionNoticia() {
+    const form = document.getElementById("formNoticia");
+    if (form) form.reset();
+
+    document.getElementById("noticiaEditId").value = "";
+    const tituloForm = document.getElementById("tituloFormNoticia");
+    const btnGuardar = document.getElementById("btnGuardarNoticia");
+    const btnCancelar = document.getElementById("btnCancelarNoticia");
+
+    if (tituloForm) tituloForm.textContent = "Publicar Nueva Noticia";
+    if (btnGuardar) btnGuardar.textContent = "Publicar Noticia";
+    if (btnCancelar) btnCancelar.style.display = "none";
+}
+
 async function subirImagenStorage(file, carpeta) {
     const ext = file.name.split(".").pop();
     const fileName = `${carpeta}/${Date.now()}.${ext}`;
@@ -203,13 +268,18 @@ async function cargarListasAdmin() {
         supabaseClient.from("prendas").select("*").order("id", { ascending: false })
     ]);
 
-    document.getElementById("adminListaNoticias").innerHTML = (noticias.data || []).map(n => `
-        <div class="match-card-item" style="display:flex; justify-content:space-between; align-items:center;">
+    cacheNoticiasAdmin = noticias.data || [];
+
+    document.getElementById("adminListaNoticias").innerHTML = cacheNoticiasAdmin.map(n => `
+        <div class="match-card-item" style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem;">
             <div>
                 <strong>${n.titulo}</strong><br>
                 <small style="color:var(--text-secondary)">${n.fecha}</small>
             </div>
-            <button class="btn-danger" onclick="eliminarRegistro('noticias', ${n.id})">Eliminar</button>
+            <div style="display:flex; gap:0.5rem; flex-shrink:0;">
+                <button type="button" class="btn btn-outline" style="padding:0.4rem 0.75rem;" onclick="editarNoticia('${n.id}')">Editar</button>
+                <button type="button" class="btn-danger" onclick="eliminarRegistro('noticias', '${n.id}')">Eliminar</button>
+            </div>
         </div>
     `).join("");
 
@@ -219,7 +289,7 @@ async function cargarListasAdmin() {
                 <strong>IVC vs ${p.rival}</strong> (${p.goles_ivc} - ${p.goles_rival})<br>
                 <small style="color:var(--text-secondary)">${p.estado.toUpperCase()} • ${p.formacion}</small>
             </div>
-            <button class="btn-danger" onclick="eliminarRegistro('partidos', ${p.id})">Eliminar</button>
+            <button class="btn-danger" onclick="eliminarRegistro('partidos', '${p.id}')">Eliminar</button>
         </div>
     `).join("");
 
@@ -228,7 +298,7 @@ async function cargarListasAdmin() {
             <div>
                 <strong>#${t.posicion} ${t.equipo}</strong> — ${t.pts} pts (PJ: ${t.pj})
             </div>
-            <button class="btn-danger" onclick="eliminarRegistro('tabla_posiciones', ${t.id})">Eliminar</button>
+            <button class="btn-danger" onclick="eliminarRegistro('tabla_posiciones', '${t.id}')">Eliminar</button>
         </div>
     `).join("");
 
@@ -238,7 +308,7 @@ async function cargarListasAdmin() {
                 <strong>${pr.nombre}</strong> — $${Number(pr.precio).toLocaleString("es-CO")}<br>
                 <small style="color:var(--text-secondary)">Tallas: ${pr.tallas}</small>
             </div>
-            <button class="btn-danger" onclick="eliminarRegistro('prendas', ${pr.id})">Eliminar</button>
+            <button class="btn-danger" onclick="eliminarRegistro('prendas', '${pr.id}')">Eliminar</button>
         </div>
     `).join("");
 }
@@ -247,5 +317,10 @@ async function eliminarRegistro(tabla, id) {
     if (!confirm("¿Seguro que quieres eliminar este registro?")) return;
     const { error } = await supabaseClient.from(tabla).delete().eq("id", id);
     if (error) alert("Error eliminando: " + error.message);
-    else cargarListasAdmin();
+    else {
+        if (tabla === "noticias" && document.getElementById("noticiaEditId").value === String(id)) {
+            cancelarEdicionNoticia();
+        }
+        cargarListasAdmin();
+    }
 }

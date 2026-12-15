@@ -69,8 +69,9 @@
             <div id="panelNoticias" class="admin-panel active">
                 <div class="admin-grid-2">
                     <div class="card">
-                        <h3 style="margin-bottom: 1.25rem;">Publicar Nueva Noticia</h3>
+                        <h3 id="tituloFormNoticia" style="margin-bottom: 1.25rem;">Publicar Nueva Noticia</h3>
                         <form id="formNoticia">
+                            <input type="hidden" id="noticiaEditId" value="">
                             <div class="form-group">
                                 <label>Titular</label>
                                 <input type="text" id="noticiaTitulo" class="form-control" required>
@@ -95,7 +96,10 @@
                                 <label>Crónica completa</label>
                                 <textarea id="noticiaContenido" class="form-control" rows="5" required></textarea>
                             </div>
-                            <button type="submit" class="btn btn-primary" style="width: 100%;">Publicar Noticia</button>
+                            <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                                <button type="submit" id="btnGuardarNoticia" class="btn btn-primary" style="flex:1;">Publicar Noticia</button>
+                                <button type="button" id="btnCancelarNoticia" class="btn btn-outline" style="display:none;" onclick="cancelarEdicionNoticia()">Cancelar</button>
+                            </div>
                         </form>
                     </div>
                     <div class="card">
