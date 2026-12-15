@@ -453,7 +453,7 @@ function cancelarEdicionPartido() {
 }
 
 // =========================================================================
-// EDICIÓN - TABLA DE POSICIONES
+// EDICIÓN E IMPORTACIÓN CSV - TABLA DE POSICIONES (16 EQUIPOS)
 // =========================================================================
 function editarTabla(id) {
     const fila = cacheTablaAdmin.find(item => String(item.id) === String(id));
@@ -493,6 +493,160 @@ function cancelarEdicionTabla() {
     document.getElementById("tituloFormTabla").textContent = "Agregar Equipo a la Tabla";
     document.getElementById("btnGuardarTabla").textContent = "Guardar Fila";
     document.getElementById("btnCancelarTabla").style.display = "none";
+}
+
+function descargarPlantillaCsvTabla() {
+    const contenido = [
+        "posicion,equipo,escudo_url,pj,pg,pe,pp,gf,gc,pts,es_ivc",
+        "1,Independiente Valle del Cauca,assets/escudo.png,0,0,0,0,0,0,0,true",
+        "2,Atlético F. C.,,0,0,0,0,0,0,0,false",
+        "3,Barranquilla F. C.,,0,0,0,0,0,0,0,false",
+        "4,Boca Juniors de Cali.,,0,0,0,0,0,0,0,false",
+        "5,Bogotá F. C.,,0,0,0,0,0,0,0,false",
+        "6,Boyacá Chicó.,,0,0,0,0,0,0,0,false",
+        "7,Inter de Palmira.,,0,0,0,0,0,0,0,false",
+        "8,Itagüí Leones.,,0,0,0,0,0,0,0,false",
+        "9,Jaguares.,,0,0,0,0,0,0,0,false",
+        "10,Orsomarso.,,0,0,0,0,0,0,0,false",
+        "11,Patriotas.,,0,0,0,0,0,0,0,false",
+        "12,Envigado F. C.,,0,0,0,0,0,0,0,false",
+        "13,Real Cundinamarca.,,0,0,0,0,0,0,0,false",
+        "14,Real Santander.,,0,0,0,0,0,0,0,false",
+        "15,Tigres F. C.,,0,0,0,0,0,0,0,false",
+        "16,Unión Magdalena.,,0,0,0,0,0,0,0,false"
+    ].join("\n");
+
+    const blob = new Blob(["\uFEFF" + contenido], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "tabla_posiciones_2027_16_equipos.csv";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
+async function importarCsvTabla(reemplazarTodo = false) {
+    if (!supabaseClient) return;
+
+    const fileInput = document.getElementById("tablaCsvFile");
+    if (!fileInput || fileInput.files.length === 0) {
+        alert("Selecciona primero un archivo .CSV con los equipos de la tabla.");
+        return;
+    }
+
+    const texto = await fileInput.files[0].text();
+    const lineas = texto
+        .replace(/^\uFEFF/, "")
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+
+    if (lineas.length < 2) {
+        alert("El archivo CSV debe tener encabezados y al menos un equipo.");
+        return;
+    }
+
+    const separador = lineas[0].includes(";") ? ";" : ",";
+    const encabezados = parsearLineaCsv(lineas[0], separador).map(h => h.toLowerCase());
+
+    const idxPos = encabezados.findIndex(h => h.includes("pos") || h === "#");
+    const idxEquipo = encabezados.findIndex(h => h.includes("equipo") || h.includes("club") || h.includes("nombre"));
+    const idxEscudo = encabezados.findIndex(h => h.includes("escudo") || h.includes("img") || h.includes("url"));
+    const idxPj = encabezados.findIndex(h => h === "pj" || h.includes("jugados"));
+    const idxPg = encabezados.findIndex(h => h === "pg" || h.includes("ganados"));
+    const idxPe = encabezados.findIndex(h => h === "pe" || h.includes("empatados"));
+    const idxPp = encabezados.findIndex(h => h === "pp" || h.includes("perdidos"));
+    const idxGf = encabezados.findIndex(h => h === "gf" || h.includes("favor"));
+    const idxGc = encabezados.findIndex(h => h === "gc" || h.includes("contra"));
+    const idxPts = encabezados.findIndex(h => h === "pts" || h.includes("puntos"));
+    const idxIvc = encabezados.findIndex(h => h.includes("ivc"));
+
+    if (idxEquipo === -1) {
+        alert("No se encontró la columna 'equipo' en el encabezado del CSV.");
+        return;
+    }
+
+    const registros = [];
+    for (let i = 1; i < lineas.length; i++) {
+        if (registros.length >= MAX_EQUIPOS_TABLA) break;
+        const cols = parsearLineaCsv(lineas[i], separador);
+        const equipo = (cols[idxEquipo] || "").trim();
+        if (!equipo) continue;
+
+        const ivcRaw = idxIvc !== -1 ? (cols[idxIvc] || "").trim().toLowerCase() : "";
+        const esIvc = ["true", "1", "si", "sí", "yes"].includes(ivcRaw) ||
+            equipo.toLowerCase().includes("independiente valle del cauca");
+
+        let escudoUrl = idxEscudo !== -1 ? (cols[idxEscudo] || "").trim() : "";
+        if (!escudoUrl && esIvc) {
+            escudoUrl = "assets/escudo.png";
+        }
+
+        registros.push({
+            posicion: idxPos !== -1 ? (Number(cols[idxPos]) || (registros.length + 1)) : (registros.length + 1),
+            equipo,
+            escudo_url: escudoUrl,
+            pj: idxPj !== -1 ? (Number(cols[idxPj]) || 0) : 0,
+            pg: idxPg !== -1 ? (Number(cols[idxPg]) || 0) : 0,
+            pe: idxPe !== -1 ? (Number(cols[idxPe]) || 0) : 0,
+            pp: idxPp !== -1 ? (Number(cols[idxPp]) || 0) : 0,
+            gf: idxGf !== -1 ? (Number(cols[idxGf]) || 0) : 0,
+            gc: idxGc !== -1 ? (Number(cols[idxGc]) || 0) : 0,
+            pts: idxPts !== -1 ? (Number(cols[idxPts]) || 0) : 0,
+            es_ivc: esIvc
+        });
+    }
+
+    if (registros.length === 0) {
+        alert("No se encontraron equipos válidos en el CSV.");
+        return;
+    }
+
+    if (!reemplazarTodo && (cacheTablaAdmin.length + registros.length > MAX_EQUIPOS_TABLA)) {
+        alert(`Solo se permiten hasta ${MAX_EQUIPOS_TABLA} equipos en total (actualmente tienes ${cacheTablaAdmin.length}). Usa "Reemplazar Tabla" si quieres cargar los 16 desde cero.`);
+        return;
+    }
+
+    if (reemplazarTodo) {
+        const confirmar = confirm("Esto borrará los equipos actuales de la tabla y cargará los del CSV. ¿Continuar?");
+        if (!confirmar) return;
+    }
+
+    const btnAdd = document.getElementById("btnImportarCsvTabla");
+    const btnReplace = document.getElementById("btnReemplazarCsvTabla");
+    if (btnAdd) btnAdd.disabled = true;
+    if (btnReplace) btnReplace.disabled = true;
+
+    if (reemplazarTodo && cacheTablaAdmin.length > 0) {
+        const idsActuales = cacheTablaAdmin.map(item => item.id);
+        const { error: delError } = await supabaseClient
+            .from("tabla_posiciones")
+            .delete()
+            .in("id", idsActuales);
+
+        if (delError) {
+            if (btnAdd) btnAdd.disabled = false;
+            if (btnReplace) btnReplace.disabled = false;
+            alert("Error limpiando tabla anterior: " + delError.message);
+            return;
+        }
+    }
+
+    const { error } = await supabaseClient.from("tabla_posiciones").insert(registros);
+
+    if (btnAdd) btnAdd.disabled = false;
+    if (btnReplace) btnReplace.disabled = false;
+
+    if (error) {
+        alert("Error importando tabla: " + error.message);
+        return;
+    }
+
+    alert(`¡Se cargaron ${registros.length} equipos en la tabla de posiciones!`);
+    fileInput.value = "";
+    cargarListasAdmin();
 }
 
 // =========================================================================
