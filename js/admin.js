@@ -2,6 +2,7 @@ let cacheNoticiasAdmin = [];
 let cachePartidosAdmin = [];
 let cacheTablaAdmin = [];
 let cachePrendasAdmin = [];
+let cacheJugadoresAdmin = [];
 
 document.addEventListener("DOMContentLoaded", async () => {
     const configAlert = document.getElementById("configAlert");
@@ -269,6 +270,66 @@ document.addEventListener("DOMContentLoaded", async () => {
         cancelarEdicionPrenda();
         cargarListasAdmin();
     });
+
+    // Form Jugador Individual (Crear y Editar)
+    document.getElementById("formJugador")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!supabaseClient) return;
+
+        const editId = document.getElementById("jugadorEditId").value.trim();
+        const jugadorAnterior = editId
+            ? cacheJugadoresAdmin.find(item => String(item.id) === editId)
+            : null;
+
+        let fotoUrl = document.getElementById("jugadorImgUrl").value.trim();
+        const fileInput = document.getElementById("jugadorFile");
+
+        if (fileInput.files.length > 0) {
+            const uploaded = await subirImagenStorage(fileInput.files[0], "plantilla");
+            if (!uploaded) return;
+            fotoUrl = uploaded;
+        } else if (!fotoUrl && jugadorAnterior) {
+            fotoUrl = jugadorAnterior.foto_url || "";
+        }
+
+        const edadVal = document.getElementById("jugadorEdad").value.trim();
+
+        const payload = {
+            dorsal: Number(document.getElementById("jugadorDorsal").value) || 0,
+            nombre: document.getElementById("jugadorNombre").value.trim(),
+            posicion: document.getElementById("jugadorPosicion").value.toUpperCase(),
+            edad: edadVal !== "" ? Number(edadVal) : null,
+            goles: Number(document.getElementById("jugadorGoles").value) || 0,
+            partidos_jugados: Number(document.getElementById("jugadorPj").value) || 0,
+            foto_url: fotoUrl
+        };
+
+        if (editId) {
+            const { error } = await supabaseClient
+                .from("jugadores")
+                .update(payload)
+                .eq("id", editId);
+
+            if (error) {
+                alert("Error actualizando jugador: " + error.message);
+                return;
+            }
+            alert("¡Jugador actualizado con éxito!");
+        } else {
+            const { error } = await supabaseClient
+                .from("jugadores")
+                .insert([payload]);
+
+            if (error) {
+                alert("Error agregando jugador: " + error.message);
+                return;
+            }
+            alert("¡Jugador agregado a la plantilla!");
+        }
+
+        cancelarEdicionJugador();
+        cargarListasAdmin();
+    });
 });
 
 function mostrarDashboard(email) {
@@ -431,6 +492,171 @@ function cancelarEdicionPrenda() {
     document.getElementById("btnCancelarPrenda").style.display = "none";
 }
 
+// =========================================================================
+// EDICIÓN E IMPORTACIÓN CSV - PLANTILLA (JUGADORES)
+// =========================================================================
+function editarJugador(id) {
+    const jugador = cacheJugadoresAdmin.find(item => String(item.id) === String(id));
+    if (!jugador) return;
+
+    document.getElementById("jugadorEditId").value = jugador.id;
+    document.getElementById("jugadorDorsal").value = jugador.dorsal ?? 0;
+    document.getElementById("jugadorNombre").value = jugador.nombre || "";
+    document.getElementById("jugadorPosicion").value = (jugador.posicion || "MED").toUpperCase();
+    document.getElementById("jugadorEdad").value = jugador.edad ?? "";
+    document.getElementById("jugadorPj").value = jugador.partidos_jugados ?? 0;
+    document.getElementById("jugadorGoles").value = jugador.goles ?? 0;
+    document.getElementById("jugadorImgUrl").value = jugador.foto_url || "";
+    document.getElementById("jugadorFile").value = "";
+
+    document.getElementById("tituloFormJugador").textContent = "Editar Jugador";
+    document.getElementById("btnGuardarJugador").textContent = "Guardar Cambios";
+    document.getElementById("btnCancelarJugador").style.display = "inline-block";
+
+    document.getElementById("formJugador")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function cancelarEdicionJugador() {
+    document.getElementById("formJugador")?.reset();
+    document.getElementById("jugadorEditId").value = "";
+    document.getElementById("jugadorPosicion").value = "MED";
+    document.getElementById("jugadorPj").value = 0;
+    document.getElementById("jugadorGoles").value = 0;
+    document.getElementById("tituloFormJugador").textContent = "Agregar Jugador Individual";
+    document.getElementById("btnGuardarJugador").textContent = "Guardar Jugador";
+    document.getElementById("btnCancelarJugador").style.display = "none";
+}
+
+function descargarPlantillaCsvJugadores() {
+    const contenido = [
+        "dorsal,nombre,posicion,edad,goles,partidos_jugados,foto_url",
+        "1,S. Montoya,POR,28,0,18,",
+        "4,Héctor Lisandro Moreyra,DEF,29,2,20,",
+        "8,William López,MED,25,3,21,",
+        "9,Lucas Farías,DEL,27,11,22,"
+    ].join("\n");
+
+    const blob = new Blob(["\uFEFF" + contenido], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "plantilla_ivc_jugadores.csv";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
+function parsearLineaCsv(linea, separador) {
+    const resultado = [];
+    let actual = "";
+    let enComillas = false;
+
+    for (let i = 0; i < linea.length; i++) {
+        const char = linea[i];
+        if (char === '"') {
+            enComillas = !enComillas;
+        } else if (char === separador && !enComillas) {
+            resultado.push(actual.trim());
+            actual = "";
+        } else {
+            actual += char;
+        }
+    }
+    resultado.push(actual.trim());
+    return resultado;
+}
+
+async function importarCsvJugadores() {
+    if (!supabaseClient) return;
+
+    const fileInput = document.getElementById("jugadoresCsvFile");
+    if (!fileInput || fileInput.files.length === 0) {
+        alert("Selecciona primero un archivo .CSV con los jugadores.");
+        return;
+    }
+
+    const texto = await fileInput.files[0].text();
+    const lineas = texto
+        .replace(/^\uFEFF/, "")
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+
+    if (lineas.length < 2) {
+        alert("El archivo CSV debe tener una fila de encabezados y al menos un jugador.");
+        return;
+    }
+
+    const separador = lineas[0].includes(";") ? ";" : ",";
+    const encabezados = parsearLineaCsv(lineas[0], separador).map(h => h.toLowerCase());
+
+    const idxDorsal = encabezados.findIndex(h => h.includes("dorsal") || h === "numero" || h === "#");
+    const idxNombre = encabezados.findIndex(h => h.includes("nombre"));
+    const idxPos = encabezados.findIndex(h => h.includes("pos"));
+    const idxEdad = encabezados.findIndex(h => h.includes("edad"));
+    const idxGoles = encabezados.findIndex(h => h.includes("gol"));
+    const idxPj = encabezados.findIndex(h => h.includes("partido") || h === "pj");
+    const idxFoto = encabezados.findIndex(h => h.includes("foto") || h.includes("img") || h.includes("url"));
+
+    if (idxNombre === -1) {
+        alert("No se encontró la columna 'nombre' en el encabezado del CSV.");
+        return;
+    }
+
+    const registros = [];
+    for (let i = 1; i < lineas.length; i++) {
+        const cols = parsearLineaCsv(lineas[i], separador);
+        const nombre = (cols[idxNombre] || "").trim();
+        if (!nombre) continue;
+
+        const posRaw = idxPos !== -1 ? (cols[idxPos] || "MED").toUpperCase() : "MED";
+        let posicion = "MED";
+        if (posRaw.startsWith("POR") || posRaw.startsWith("ARQ")) posicion = "POR";
+        else if (posRaw.startsWith("DEF")) posicion = "DEF";
+        else if (posRaw.startsWith("DEL")) posicion = "DEL";
+
+        const edadRaw = idxEdad !== -1 ? (cols[idxEdad] || "").trim() : "";
+
+        registros.push({
+            dorsal: idxDorsal !== -1 ? (Number(cols[idxDorsal]) || 0) : 0,
+            nombre,
+            posicion,
+            edad: edadRaw !== "" && !Number.isNaN(Number(edadRaw)) ? Number(edadRaw) : null,
+            goles: idxGoles !== -1 ? (Number(cols[idxGoles]) || 0) : 0,
+            partidos_jugados: idxPj !== -1 ? (Number(cols[idxPj]) || 0) : 0,
+            foto_url: idxFoto !== -1 ? (cols[idxFoto] || "").trim() : ""
+        });
+    }
+
+    if (registros.length === 0) {
+        alert("No se encontraron jugadores válidos para importar.");
+        return;
+    }
+
+    const btnImportar = document.getElementById("btnImportarCsvJugadores");
+    if (btnImportar) {
+        btnImportar.disabled = true;
+        btnImportar.textContent = `Importando ${registros.length} jugadores...`;
+    }
+
+    const { error } = await supabaseClient.from("jugadores").insert(registros);
+
+    if (btnImportar) {
+        btnImportar.disabled = false;
+        btnImportar.textContent = "Importar Jugadores desde CSV";
+    }
+
+    if (error) {
+        alert("Error importando jugadores: " + error.message);
+        return;
+    }
+
+    alert(`¡Se importaron ${registros.length} jugadores correctamente!`);
+    fileInput.value = "";
+    cargarListasAdmin();
+}
+
 async function subirImagenStorage(file, carpeta) {
     const ext = file.name.split(".").pop();
     const fileName = `${carpeta}/${Date.now()}.${ext}`;
@@ -446,17 +672,19 @@ async function subirImagenStorage(file, carpeta) {
 async function cargarListasAdmin() {
     if (!supabaseClient) return;
 
-    const [noticias, partidos, tabla, prendas] = await Promise.all([
+    const [noticias, partidos, tabla, prendas, jugadores] = await Promise.all([
         supabaseClient.from("noticias").select("*").order("id", { ascending: false }),
         supabaseClient.from("partidos").select("*").order("id", { ascending: false }),
         supabaseClient.from("tabla_posiciones").select("*").order("posicion", { ascending: true }),
-        supabaseClient.from("prendas").select("*").order("id", { ascending: false })
+        supabaseClient.from("prendas").select("*").order("id", { ascending: false }),
+        supabaseClient.from("jugadores").select("*").order("dorsal", { ascending: true })
     ]);
 
     cacheNoticiasAdmin = noticias.data || [];
     cachePartidosAdmin = partidos.data || [];
     cacheTablaAdmin = tabla.data || [];
     cachePrendasAdmin = prendas.data || [];
+    cacheJugadoresAdmin = jugadores.data || [];
 
     document.getElementById("adminListaNoticias").innerHTML = cacheNoticiasAdmin.map(n => `
         <div class="match-card-item" style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem;">
@@ -508,6 +736,27 @@ async function cargarListasAdmin() {
             </div>
         </div>
     `).join("");
+
+    const totalEl = document.getElementById("totalJugadoresCount");
+    if (totalEl) totalEl.textContent = cacheJugadoresAdmin.length;
+
+    document.getElementById("adminListaJugadores").innerHTML = cacheJugadoresAdmin.map(j => `
+        <div class="match-card-item" style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem;">
+            <div style="display:flex; align-items:center; gap:0.75rem;">
+                ${j.foto_url ? `<img src="${j.foto_url}" alt="${j.nombre}" style="width:42px; height:42px; border-radius:50%; object-fit:cover;">` : ""}
+                <div>
+                    <strong>#${j.dorsal} ${j.nombre}</strong> (${j.posicion})<br>
+                    <small style="color:var(--text-secondary)">
+                        ${j.edad ? `${j.edad} años • ` : ""}PJ: ${j.partidos_jugados} • Goles: ${j.goles}
+                    </small>
+                </div>
+            </div>
+            <div style="display:flex; gap:0.5rem; flex-shrink:0;">
+                <button type="button" class="btn btn-outline" style="padding:0.4rem 0.75rem;" onclick="editarJugador('${j.id}')">Editar</button>
+                <button type="button" class="btn-danger" onclick="eliminarRegistro('jugadores', '${j.id}')">Eliminar</button>
+            </div>
+        </div>
+    `).join("");
 }
 
 async function eliminarRegistro(tabla, id) {
@@ -526,6 +775,9 @@ async function eliminarRegistro(tabla, id) {
         }
         if (tabla === "prendas" && document.getElementById("prendaEditId").value === String(id)) {
             cancelarEdicionPrenda();
+        }
+        if (tabla === "jugadores" && document.getElementById("jugadorEditId").value === String(id)) {
+            cancelarEdicionJugador();
         }
         cargarListasAdmin();
     }

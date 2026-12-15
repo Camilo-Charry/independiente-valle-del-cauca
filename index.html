@@ -28,6 +28,7 @@
             <ul class="nav-links" id="navLinks">
                 <li><a href="#partidos">Partidos y XI</a></li>
                 <li><a href="#tabla">Clasificación</a></li>
+                <li><a href="#plantilla">Plantilla</a></li>
                 <li><a href="#historia">Historia</a></li>
                 <li><a href="#noticias">Noticias</a></li>
                 <li><a href="#tienda">Indumentaria</a></li>
@@ -123,6 +124,27 @@
                     <tbody id="tablaBody"></tbody>
                 </table>
             </div>
+        </div>
+    </section>
+
+    <!-- PLANTILLA COMPLETA -->
+    <section id="plantilla">
+        <div class="container">
+            <div class="section-header">
+                <div>
+                    <span class="section-tag">Plantel Profesional</span>
+                    <h2 class="section-title">Nómina Oficial</h2>
+                </div>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;" id="filtrosPosicion">
+                    <button type="button" class="btn btn-primary" data-pos="ALL" onclick="filtrarPlantilla('ALL', this)">Todos</button>
+                    <button type="button" class="btn btn-outline" data-pos="POR" onclick="filtrarPlantilla('POR', this)">Porteros</button>
+                    <button type="button" class="btn btn-outline" data-pos="DEF" onclick="filtrarPlantilla('DEF', this)">Defensas</button>
+                    <button type="button" class="btn btn-outline" data-pos="MED" onclick="filtrarPlantilla('MED', this)">Mediocampistas</button>
+                    <button type="button" class="btn btn-outline" data-pos="DEL" onclick="filtrarPlantilla('DEL', this)">Delanteros</button>
+                </div>
+            </div>
+
+            <div class="players-grid" id="plantillaGrid"></div>
         </div>
     </section>
 
@@ -241,7 +263,7 @@
     <!-- MODAL DETALLE DE NOTICIA -->
     <div class="modal" id="noticiaModal">
         <div class="modal-content">
-            <button class="modal-close" onclick="cerrarModal()">&times;</button>
+            <button class="modal-close" onclick="cerrarModal()">×</button>
             <img id="modalImg" src="" alt="" style="width: 100%; height: 260px; object-fit: cover; border-radius: 10px; margin-bottom: 1.25rem;">
             <span id="modalFecha" class="media-date" style="display:block;"></span>
             <h2 id="modalTitulo" style="margin-bottom: 1rem; font-size: 1.8rem;"></h2>

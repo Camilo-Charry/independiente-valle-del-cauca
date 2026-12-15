@@ -63,6 +63,7 @@
                 <button class="tab-btn" data-target="panelPartidos">2. Partidos y Alineaciones</button>
                 <button class="tab-btn" data-target="panelTabla">3. Tabla de Posiciones</button>
                 <button class="tab-btn" data-target="panelPrendas">4. Prendas Deportivas</button>
+                <button class="tab-btn" data-target="panelPlantilla">5. Plantilla (35)</button>
             </div>
 
             <!-- TAB 1: NOTICIAS -->
@@ -278,6 +279,89 @@
                     <div class="card">
                         <h3 style="margin-bottom: 1.25rem;">Catálogo Activo</h3>
                         <div id="adminListaPrendas"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: PLANTILLA (35 JUGADORES) -->
+            <div id="panelPlantilla" class="admin-panel">
+                <div class="admin-grid-2">
+                    <div style="display:flex; flex-direction:column; gap:1.5rem;">
+                        <!-- IMPORTADOR MASIVO CSV -->
+                        <div class="card">
+                            <h3 style="margin-bottom: 0.6rem;">Carga Masiva por CSV (35 Jugadores)</h3>
+                            <p style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 1rem;">
+                                Columnas: <code>dorsal,nombre,posicion,edad,goles,partidos_jugados,foto_url</code>
+                            </p>
+                            <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
+                                <button type="button" class="btn btn-outline" style="padding:0.45rem 0.9rem;" onclick="descargarPlantillaCsvJugadores()">Descargar Plantilla CSV</button>
+                            </div>
+                            <div class="form-group">
+                                <label>Seleccionar archivo .CSV</label>
+                                <input type="file" id="jugadoresCsvFile" class="form-control" accept=".csv,text/csv">
+                            </div>
+                            <button type="button" id="btnImportarCsvJugadores" class="btn btn-primary" style="width:100%;" onclick="importarCsvJugadores()">Importar Jugadores desde CSV</button>
+                        </div>
+
+                        <!-- FORMULARIO INDIVIDUAL -->
+                        <div class="card">
+                            <h3 id="tituloFormJugador" style="margin-bottom: 1.25rem;">Agregar Jugador Individual</h3>
+                            <form id="formJugador">
+                                <input type="hidden" id="jugadorEditId" value="">
+                                <div style="display:grid; grid-template-columns:1fr 2fr; gap:0.75rem;">
+                                    <div class="form-group">
+                                        <label>Dorsal (#)</label>
+                                        <input type="number" id="jugadorDorsal" class="form-control" min="1" max="99" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Nombre Completo</label>
+                                        <input type="text" id="jugadorNombre" class="form-control" placeholder="Ej: Lucas Farías" required>
+                                    </div>
+                                </div>
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+                                    <div class="form-group">
+                                        <label>Posición</label>
+                                        <select id="jugadorPosicion" class="form-control">
+                                            <option value="POR">Portero (POR)</option>
+                                            <option value="DEF">Defensa (DEF)</option>
+                                            <option value="MED" selected>Mediocampista (MED)</option>
+                                            <option value="DEL">Delantero (DEL)</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Edad</label>
+                                        <input type="number" id="jugadorEdad" class="form-control" min="15" max="45" placeholder="24">
+                                    </div>
+                                </div>
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+                                    <div class="form-group">
+                                        <label>Partidos Jugados (PJ)</label>
+                                        <input type="number" id="jugadorPj" class="form-control" value="0" min="0">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Goles</label>
+                                        <input type="number" id="jugadorGoles" class="form-control" value="0" min="0">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>Subir Foto del Jugador (Opcional)</label>
+                                    <input type="file" id="jugadorFile" class="form-control" accept="image/*">
+                                </div>
+                                <div class="form-group">
+                                    <label>O pegar URL de Foto</label>
+                                    <input type="url" id="jugadorImgUrl" class="form-control" placeholder="https://...">
+                                </div>
+                                <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                                    <button type="submit" id="btnGuardarJugador" class="btn btn-primary" style="flex:1;">Guardar Jugador</button>
+                                    <button type="button" id="btnCancelarJugador" class="btn btn-outline" style="display:none;" onclick="cancelarEdicionJugador()">Cancelar</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3 style="margin-bottom: 1.25rem;">Plantilla Registrada (<span id="totalJugadoresCount">0</span>)</h3>
+                        <div id="adminListaJugadores"></div>
                     </div>
                 </div>
             </div>

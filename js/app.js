@@ -10,24 +10,29 @@ document.addEventListener("DOMContentLoaded", () => {
 
 let partidosGlobal = [];
 let noticiasGlobal = [];
+let jugadoresGlobal = [];
+let filtroPosicionActual = "ALL";
 
 async function cargarTodo() {
     if (supabaseClient) {
         try {
-            const [resNoticias, resPartidos, resTabla, resPrendas] = await Promise.all([
+            const [resNoticias, resPartidos, resTabla, resPrendas, resJugadores] = await Promise.all([
                 supabaseClient.from("noticias").select("*").order("fecha", { ascending: false }),
                 supabaseClient.from("partidos").select("*").order("fecha_hora", { ascending: false }),
                 supabaseClient.from("tabla_posiciones").select("*").order("posicion", { ascending: true }),
-                supabaseClient.from("prendas").select("*").eq("disponible", true).order("id", { ascending: false })
+                supabaseClient.from("prendas").select("*").eq("disponible", true).order("id", { ascending: false }),
+                supabaseClient.from("jugadores").select("*").order("dorsal", { ascending: true })
             ]);
 
             noticiasGlobal = resNoticias.data?.length ? resNoticias.data : DEMO_DATA.noticias;
             partidosGlobal = resPartidos.data?.length ? resPartidos.data : DEMO_DATA.partidos;
             const tablaData = resTabla.data?.length ? resTabla.data : DEMO_DATA.tabla;
             const prendasData = resPrendas.data?.length ? resPrendas.data : DEMO_DATA.prendas;
+            jugadoresGlobal = resJugadores.data?.length ? resJugadores.data : (DEMO_DATA.jugadores || []);
 
             renderPartidos(partidosGlobal);
             renderTabla(tablaData);
+            renderPlantilla(jugadoresGlobal, filtroPosicionActual);
             renderNoticias(noticiasGlobal);
             renderPrendas(prendasData);
             return;
@@ -38,8 +43,10 @@ async function cargarTodo() {
 
     noticiasGlobal = DEMO_DATA.noticias;
     partidosGlobal = DEMO_DATA.partidos;
+    jugadoresGlobal = DEMO_DATA.jugadores || [];
     renderPartidos(partidosGlobal);
     renderTabla(DEMO_DATA.tabla);
+    renderPlantilla(jugadoresGlobal, filtroPosicionActual);
     renderNoticias(noticiasGlobal);
     renderPrendas(DEMO_DATA.prendas);
 }
@@ -140,6 +147,69 @@ function renderTabla(filas) {
                 <td>${dgTexto}</td>
                 <td><strong>${f.pts}</strong></td>
             </tr>
+        `;
+    }).join("");
+}
+
+function obtenerEtiquetaPosicion(pos) {
+    const mapa = {
+        POR: "Portero",
+        DEF: "Defensa",
+        MED: "Mediocampista",
+        DEL: "Delantero"
+    };
+    return mapa[(pos || "").toUpperCase()] || (pos || "Jugador");
+}
+
+function filtrarPlantilla(posicion, botonClickeado) {
+    filtroPosicionActual = posicion;
+    document.querySelectorAll("#filtrosPosicion button").forEach(btn => {
+        btn.classList.remove("btn-primary");
+        btn.classList.add("btn-outline");
+    });
+    if (botonClickeado) {
+        botonClickeado.classList.remove("btn-outline");
+        botonClickeado.classList.add("btn-primary");
+    }
+    renderPlantilla(jugadoresGlobal, filtroPosicionActual);
+}
+
+function renderPlantilla(jugadores, posicionFiltro = "ALL") {
+    const grid = document.getElementById("plantillaGrid");
+    if (!grid) return;
+
+    const lista = posicionFiltro === "ALL"
+        ? jugadores
+        : jugadores.filter(j => (j.posicion || "").toUpperCase() === posicionFiltro);
+
+    if (!lista.length) {
+        grid.innerHTML = `<p style="color: var(--text-secondary);">No hay jugadores registrados en esta posición.</p>`;
+        return;
+    }
+
+    grid.innerHTML = lista.map(j => {
+        const dorsalFormateado = `#${String(j.dorsal ?? 0).padStart(2, "0")}`;
+        const posTexto = obtenerEtiquetaPosicion(j.posicion);
+        const edadTexto = j.edad ? `${j.edad} años` : "Edad N/D";
+        const pj = j.partidos_jugados ?? 0;
+        const goles = j.goles ?? 0;
+
+        return `
+            <div class="player-card" style="gap: 0.9rem;">
+                <img src="${j.foto_url || 'assets/escudo.png'}" alt="${j.nombre}" style="width: 58px; height: 58px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: #fff; padding: 2px;">
+                <div style="flex: 1; min-width: 0;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <span class="player-num">${dorsalFormateado}</span>
+                        <h4 style="margin: 0;">${j.nombre}</h4>
+                    </div>
+                    <div style="color: var(--text-secondary); font-size: 0.84rem; margin-top: 0.15rem;">
+                        ${posTexto} • ${edadTexto}
+                    </div>
+                    <div style="color: var(--text-secondary); font-size: 0.82rem; margin-top: 0.25rem;">
+                        <strong>PJ:</strong> ${pj}  •  <strong>Goles:</strong> ${goles}
+                    </div>
+                </div>
+            </div>
         `;
     }).join("");
 }
