@@ -90,10 +90,10 @@ const DEMO_DATA = {
         }
     ],
     tabla: [
-        { posicion: 1, equipo: "Unión Magdalena", pj: 6, pg: 3, pe: 2, pp: 1, gf: 9, gc: 5, pts: 11, es_ivc: false },
-        { posicion: 2, equipo: "Independiente Valle del Cauca", pj: 6, pg: 2, pe: 3, pp: 1, gf: 7, gc: 5, pts: 9, es_ivc: true },
-        { posicion: 3, equipo: "Envigado F.C.", pj: 6, pg: 2, pe: 2, pp: 2, gf: 6, gc: 7, pts: 8, es_ivc: false },
-        { posicion: 4, equipo: "Boca Juniors de Cali", pj: 6, pg: 1, pe: 1, pp: 4, gf: 4, gc: 9, pts: 4, es_ivc: false }
+        { posicion: 1, equipo: "Unión Magdalena", escudo_url: "", pj: 6, pg: 3, pe: 2, pp: 1, gf: 9, gc: 5, pts: 11, es_ivc: false },
+        { posicion: 2, equipo: "Independiente Valle del Cauca", escudo_url: "assets/escudo.png", pj: 6, pg: 2, pe: 3, pp: 1, gf: 7, gc: 5, pts: 9, es_ivc: true },
+        { posicion: 3, equipo: "Envigado F.C.", escudo_url: "", pj: 6, pg: 2, pe: 2, pp: 2, gf: 6, gc: 7, pts: 8, es_ivc: false },
+        { posicion: 4, equipo: "Boca Juniors de Cali", escudo_url: "", pj: 6, pg: 1, pe: 1, pp: 4, gf: 4, gc: 9, pts: 4, es_ivc: false }
     ],
     prendas: [
         {

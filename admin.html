@@ -61,7 +61,7 @@
             <div class="admin-tabs">
                 <button class="tab-btn active" data-target="panelNoticias">1. Noticias</button>
                 <button class="tab-btn" data-target="panelPartidos">2. Partidos y Alineaciones</button>
-                <button class="tab-btn" data-target="panelTabla">3. Tabla de Posiciones</button>
+                <button class="tab-btn" data-target="panelTabla">3. Tabla de Posiciones (16)</button>
                 <button class="tab-btn" data-target="panelPrendas">4. Prendas Deportivas</button>
                 <button class="tab-btn" data-target="panelPlantilla">5. Plantilla (35)</button>
             </div>
@@ -197,27 +197,40 @@
             <div id="panelTabla" class="admin-panel">
                 <div class="admin-grid-2">
                     <div class="card">
-                        <h3 id="tituloFormTabla" style="margin-bottom: 1.25rem;">Agregar Equipo a la Tabla</h3>
+                        <h3 id="tituloFormTabla" style="margin-bottom: 0.4rem;">Agregar Equipo a la Tabla</h3>
+                        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1.25rem;">
+                            Gestiona hasta 16 equipos con escudo (subiendo archivo o pegando URL/ruta) y estadísticas editables.
+                        </p>
                         <form id="formTabla">
                             <input type="hidden" id="tablaEditId" value="">
-                            <div class="form-group">
-                                <label>Posición (#)</label>
-                                <input type="number" id="tablaPos" class="form-control" required>
+                            <div style="display:grid; grid-template-columns:1fr 2fr; gap:0.75rem;">
+                                <div class="form-group">
+                                    <label>Posición (#)</label>
+                                    <input type="number" id="tablaPos" class="form-control" min="1" max="30" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Nombre del Club</label>
+                                    <input type="text" id="tablaEquipo" class="form-control" placeholder="Ej: Independiente Valle del Cauca" required>
+                                </div>
                             </div>
                             <div class="form-group">
-                                <label>Nombre del Club</label>
-                                <input type="text" id="tablaEquipo" class="form-control" required>
+                                <label>Subir Escudo del Equipo (Opcional)</label>
+                                <input type="file" id="tablaEscudoFile" class="form-control" accept="image/*">
+                            </div>
+                            <div class="form-group">
+                                <label>O pegar URL / Ruta del Escudo (Opcional)</label>
+                                <input type="text" id="tablaEscudoUrl" class="form-control" placeholder="assets/escudos/rival.png o https://...">
                             </div>
                             <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:0.5rem;">
-                                <div class="form-group"><label>PJ</label><input type="number" id="tablaPj" class="form-control" value="0"></div>
-                                <div class="form-group"><label>PG</label><input type="number" id="tablaPg" class="form-control" value="0"></div>
-                                <div class="form-group"><label>PE</label><input type="number" id="tablaPe" class="form-control" value="0"></div>
-                                <div class="form-group"><label>PP</label><input type="number" id="tablaPp" class="form-control" value="0"></div>
+                                <div class="form-group"><label>PJ</label><input type="number" id="tablaPj" class="form-control" value="0" min="0"></div>
+                                <div class="form-group"><label>PG</label><input type="number" id="tablaPg" class="form-control" value="0" min="0"></div>
+                                <div class="form-group"><label>PE</label><input type="number" id="tablaPe" class="form-control" value="0" min="0"></div>
+                                <div class="form-group"><label>PP</label><input type="number" id="tablaPp" class="form-control" value="0" min="0"></div>
                             </div>
                             <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:0.5rem;">
-                                <div class="form-group"><label>GF</label><input type="number" id="tablaGf" class="form-control" value="0"></div>
-                                <div class="form-group"><label>GC</label><input type="number" id="tablaGc" class="form-control" value="0"></div>
-                                <div class="form-group"><label>PTS</label><input type="number" id="tablaPts" class="form-control" value="0"></div>
+                                <div class="form-group"><label>GF</label><input type="number" id="tablaGf" class="form-control" value="0" min="0"></div>
+                                <div class="form-group"><label>GC</label><input type="number" id="tablaGc" class="form-control" value="0" min="0"></div>
+                                <div class="form-group"><label>PTS</label><input type="number" id="tablaPts" class="form-control" value="0" min="0"></div>
                             </div>
                             <div class="form-group">
                                 <label><input type="checkbox" id="tablaEsIvc"> Resaltar como Independiente Valle del Cauca</label>
@@ -229,7 +242,9 @@
                         </form>
                     </div>
                     <div class="card">
-                        <h3 style="margin-bottom: 1.25rem;">Posiciones Actuales</h3>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; gap:0.5rem; flex-wrap:wrap;">
+                            <h3 style="margin:0;">Posiciones Actuales (<span id="totalTablaCount">0</span>/16)</h3>
+                        </div>
                         <div id="adminListaTabla"></div>
                     </div>
                 </div>

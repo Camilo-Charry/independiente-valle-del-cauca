@@ -4,6 +4,8 @@ let cacheTablaAdmin = [];
 let cachePrendasAdmin = [];
 let cacheJugadoresAdmin = [];
 
+const MAX_EQUIPOS_TABLA = 16;
+
 document.addEventListener("DOMContentLoaded", async () => {
     const configAlert = document.getElementById("configAlert");
     if (!isSupabaseConfigured && configAlert) {
@@ -166,16 +168,41 @@ document.addEventListener("DOMContentLoaded", async () => {
         cargarListasAdmin();
     });
 
-    // Form Tabla Posiciones (Crear y Editar)
+    // Form Tabla Posiciones (Crear y Editar hasta 16 equipos con escudo_url)
     document.getElementById("formTabla")?.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!supabaseClient) return;
 
         const editId = document.getElementById("tablaEditId").value.trim();
+        const filaAnterior = editId
+            ? cacheTablaAdmin.find(item => String(item.id) === editId)
+            : null;
+
+        if (!editId && cacheTablaAdmin.length >= MAX_EQUIPOS_TABLA) {
+            alert(`Solo se permiten hasta ${MAX_EQUIPOS_TABLA} equipos en la tabla. Edita o elimina una fila existente.`);
+            return;
+        }
+
+        let escudoUrl = document.getElementById("tablaEscudoUrl").value.trim();
+        const fileInput = document.getElementById("tablaEscudoFile");
+
+        if (fileInput && fileInput.files.length > 0) {
+            const uploaded = await subirImagenStorage(fileInput.files[0], "escudos");
+            if (!uploaded) return;
+            escudoUrl = uploaded;
+        } else if (!escudoUrl && filaAnterior) {
+            escudoUrl = filaAnterior.escudo_url || "";
+        }
+
+        const esIvc = document.getElementById("tablaEsIvc").checked;
+        if (!escudoUrl && esIvc) {
+            escudoUrl = "assets/escudo.png";
+        }
 
         const payload = {
             posicion: Number(document.getElementById("tablaPos").value),
             equipo: document.getElementById("tablaEquipo").value.trim(),
+            escudo_url: escudoUrl,
             pj: Number(document.getElementById("tablaPj").value),
             pg: Number(document.getElementById("tablaPg").value),
             pe: Number(document.getElementById("tablaPe").value),
@@ -183,7 +210,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             gf: Number(document.getElementById("tablaGf").value),
             gc: Number(document.getElementById("tablaGc").value),
             pts: Number(document.getElementById("tablaPts").value),
-            es_ivc: document.getElementById("tablaEsIvc").checked
+            es_ivc: esIvc
         };
 
         if (editId) {
@@ -435,6 +462,12 @@ function editarTabla(id) {
     document.getElementById("tablaEditId").value = fila.id;
     document.getElementById("tablaPos").value = fila.posicion ?? 1;
     document.getElementById("tablaEquipo").value = fila.equipo || "";
+    if (document.getElementById("tablaEscudoUrl")) {
+        document.getElementById("tablaEscudoUrl").value = fila.escudo_url || "";
+    }
+    if (document.getElementById("tablaEscudoFile")) {
+        document.getElementById("tablaEscudoFile").value = "";
+    }
     document.getElementById("tablaPj").value = fila.pj ?? 0;
     document.getElementById("tablaPg").value = fila.pg ?? 0;
     document.getElementById("tablaPe").value = fila.pe ?? 0;
@@ -454,6 +487,9 @@ function editarTabla(id) {
 function cancelarEdicionTabla() {
     document.getElementById("formTabla")?.reset();
     document.getElementById("tablaEditId").value = "";
+    if (document.getElementById("tablaEscudoUrl")) {
+        document.getElementById("tablaEscudoUrl").value = "";
+    }
     document.getElementById("tituloFormTabla").textContent = "Agregar Equipo a la Tabla";
     document.getElementById("btnGuardarTabla").textContent = "Guardar Fila";
     document.getElementById("btnCancelarTabla").style.display = "none";
@@ -669,20 +705,37 @@ async function subirImagenStorage(file, carpeta) {
     return data.publicUrl;
 }
 
+async function eliminarRegistro(tabla, id) {
+    if (!supabaseClient) return;
+    if (!confirm("¿Seguro que deseas eliminar este registro?")) return;
+
+    const { error } = await supabaseClient
+        .from(tabla)
+        .delete()
+        .eq("id", id);
+
+    if (error) {
+        alert("Error eliminando registro: " + error.message);
+        return;
+    }
+
+    cargarListasAdmin();
+}
+
 async function cargarListasAdmin() {
     if (!supabaseClient) return;
 
     const [noticias, partidos, tabla, prendas, jugadores] = await Promise.all([
         supabaseClient.from("noticias").select("*").order("id", { ascending: false }),
         supabaseClient.from("partidos").select("*").order("id", { ascending: false }),
-        supabaseClient.from("tabla_posiciones").select("*").order("posicion", { ascending: true }),
+        supabaseClient.from("tabla_posiciones").select("*").order("posicion", { ascending: true }).limit(MAX_EQUIPOS_TABLA),
         supabaseClient.from("prendas").select("*").order("id", { ascending: false }),
         supabaseClient.from("jugadores").select("*").order("dorsal", { ascending: true })
     ]);
 
     cacheNoticiasAdmin = noticias.data || [];
     cachePartidosAdmin = partidos.data || [];
-    cacheTablaAdmin = tabla.data || [];
+    cacheTablaAdmin = (tabla.data || []).slice(0, MAX_EQUIPOS_TABLA);
     cachePrendasAdmin = prendas.data || [];
     cacheJugadoresAdmin = jugadores.data || [];
 
@@ -712,17 +765,27 @@ async function cargarListasAdmin() {
         </div>
     `).join("");
 
-    document.getElementById("adminListaTabla").innerHTML = cacheTablaAdmin.map(t => `
+    const totalTablaEl = document.getElementById("totalTablaCount");
+    if (totalTablaEl) totalTablaEl.textContent = cacheTablaAdmin.length;
+
+    document.getElementById("adminListaTabla").innerHTML = cacheTablaAdmin.map(t => {
+        const escudoSrc = t.escudo_url || (t.es_ivc ? "assets/escudo.png" : "");
+        return `
         <div class="match-card-item" style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem;">
-            <div>
-                <strong>#${t.posicion} ${t.equipo}</strong> — ${t.pts} pts (PJ: ${t.pj})
+            <div style="display:flex; align-items:center; gap:0.75rem; min-width:0;">
+                ${escudoSrc ? `<img src="${escudoSrc}" alt="${t.equipo}" style="width:32px; height:32px; object-fit:contain; border-radius:50%; background:#fff; padding:2px; flex-shrink:0;" onerror="this.style.display='none'">` : ""}
+                <div>
+                    <strong>#${t.posicion} ${t.equipo}</strong> — ${t.pts} pts (PJ: ${t.pj})<br>
+                    <small style="color:var(--text-secondary)">PG: ${t.pg} • PE: ${t.pe} • PP: ${t.pp} • DG: ${(t.gf ?? 0) - (t.gc ?? 0)}</small>
+                </div>
             </div>
             <div style="display:flex; gap:0.5rem; flex-shrink:0;">
                 <button type="button" class="btn btn-outline" style="padding:0.4rem 0.75rem;" onclick="editarTabla('${t.id}')">Editar</button>
                 <button type="button" class="btn-danger" onclick="eliminarRegistro('tabla_posiciones', '${t.id}')">Eliminar</button>
             </div>
         </div>
-    `).join("");
+    `;
+    }).join("");
 
     document.getElementById("adminListaPrendas").innerHTML = cachePrendasAdmin.map(pr => `
         <div class="match-card-item" style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem;">
@@ -742,14 +805,9 @@ async function cargarListasAdmin() {
 
     document.getElementById("adminListaJugadores").innerHTML = cacheJugadoresAdmin.map(j => `
         <div class="match-card-item" style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem;">
-            <div style="display:flex; align-items:center; gap:0.75rem;">
-                ${j.foto_url ? `<img src="${j.foto_url}" alt="${j.nombre}" style="width:42px; height:42px; border-radius:50%; object-fit:cover;">` : ""}
-                <div>
-                    <strong>#${j.dorsal} ${j.nombre}</strong> (${j.posicion})<br>
-                    <small style="color:var(--text-secondary)">
-                        ${j.edad ? `${j.edad} años • ` : ""}PJ: ${j.partidos_jugados} • Goles: ${j.goles}
-                    </small>
-                </div>
+            <div>
+                <strong>#${String(j.dorsal ?? 0).padStart(2, "0")} ${j.nombre}</strong> (${j.posicion})<br>
+                <small style="color:var(--text-secondary)">${j.edad ? `${j.edad} años • ` : ""}PJ: ${j.partidos_jugados ?? 0} • Goles: ${j.goles ?? 0}</small>
             </div>
             <div style="display:flex; gap:0.5rem; flex-shrink:0;">
                 <button type="button" class="btn btn-outline" style="padding:0.4rem 0.75rem;" onclick="editarJugador('${j.id}')">Editar</button>
@@ -757,28 +815,4 @@ async function cargarListasAdmin() {
             </div>
         </div>
     `).join("");
-}
-
-async function eliminarRegistro(tabla, id) {
-    if (!confirm("¿Seguro que quieres eliminar este registro?")) return;
-    const { error } = await supabaseClient.from(tabla).delete().eq("id", id);
-    if (error) alert("Error eliminando: " + error.message);
-    else {
-        if (tabla === "noticias" && document.getElementById("noticiaEditId").value === String(id)) {
-            cancelarEdicionNoticia();
-        }
-        if (tabla === "partidos" && document.getElementById("partidoEditId").value === String(id)) {
-            cancelarEdicionPartido();
-        }
-        if (tabla === "tabla_posiciones" && document.getElementById("tablaEditId").value === String(id)) {
-            cancelarEdicionTabla();
-        }
-        if (tabla === "prendas" && document.getElementById("prendaEditId").value === String(id)) {
-            cancelarEdicionPrenda();
-        }
-        if (tabla === "jugadores" && document.getElementById("jugadorEditId").value === String(id)) {
-            cancelarEdicionJugador();
-        }
-        cargarListasAdmin();
-    }
 }

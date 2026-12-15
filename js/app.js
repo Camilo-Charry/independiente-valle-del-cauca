@@ -13,13 +13,15 @@ let noticiasGlobal = [];
 let jugadoresGlobal = [];
 let filtroPosicionActual = "ALL";
 
+const MAX_EQUIPOS_TABLA = 16;
+
 async function cargarTodo() {
     if (supabaseClient) {
         try {
             const [resNoticias, resPartidos, resTabla, resPrendas, resJugadores] = await Promise.all([
                 supabaseClient.from("noticias").select("*").order("fecha", { ascending: false }),
                 supabaseClient.from("partidos").select("*").order("fecha_hora", { ascending: false }),
-                supabaseClient.from("tabla_posiciones").select("*").order("posicion", { ascending: true }),
+                supabaseClient.from("tabla_posiciones").select("*").order("posicion", { ascending: true }).limit(MAX_EQUIPOS_TABLA),
                 supabaseClient.from("prendas").select("*").eq("disponible", true).order("id", { ascending: false }),
                 supabaseClient.from("jugadores").select("*").order("dorsal", { ascending: true })
             ]);
@@ -131,13 +133,26 @@ function renderTabla(filas) {
     const tbody = document.getElementById("tablaBody");
     if (!tbody) return;
 
-    tbody.innerHTML = filas.map(f => {
+    const listaLimitada = (filas || []).slice(0, MAX_EQUIPOS_TABLA);
+
+    tbody.innerHTML = listaLimitada.map(f => {
         const dg = (f.gf || 0) - (f.gc || 0);
         const dgTexto = dg > 0 ? `+${dg}` : dg;
+        const escudoSrc = f.escudo_url || (f.es_ivc ? "assets/escudo.png" : "");
+
+        const escudoHtml = escudoSrc
+            ? `<img src="${escudoSrc}" alt="Escudo ${f.equipo}" style="width:26px; height:26px; object-fit:contain; border-radius:50%; background:#fff; padding:2px; flex-shrink:0;" onerror="this.style.display='none'">`
+            : `<span style="width:26px; height:26px; border-radius:50%; background:rgba(255,255,255,0.08); border:1px solid var(--border-color); display:inline-flex; align-items:center; justify-content:center; font-size:0.7rem; font-weight:700; flex-shrink:0;">${(f.equipo || "?").charAt(0).toUpperCase()}</span>`;
+
         return `
             <tr class="${f.es_ivc ? "highlight-ivc" : ""}">
                 <td>${f.posicion}</td>
-                <td>${f.es_ivc ? "⚫⚪ " : ""}${f.equipo}</td>
+                <td>
+                    <div style="display:flex; align-items:center; gap:0.65rem;">
+                        ${escudoHtml}
+                        <span>${f.equipo}</span>
+                    </div>
+                </td>
                 <td>${f.pj}</td>
                 <td>${f.pg}</td>
                 <td>${f.pe}</td>
